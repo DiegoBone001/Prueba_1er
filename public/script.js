@@ -1,8 +1,14 @@
 document.addEventListener("DOMContentLoaded", () => {
     const gameGrid = document.getElementById("game-grid");
     const loadingIndicator = document.getElementById("loading-indicator");
+    const searchForm = document.getElementById("search-form");
+    const searchInput = document.getElementById("search-input");
+    const storeFilter = document.getElementById("store-filter");
+    const sortFilter = document.getElementById("sort-filter");
     
     const API_BASE_URL = "https://www.cheapshark.com/api/1.0";
+    let currentStore = "1";
+    let currentSort = "SalePrice";
 
     // Función para obtener datos
     async function fetchData(url) {
@@ -39,10 +45,36 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Carga inicial
-    async function init() {
-        const deals = await fetchData(`${API_BASE_URL}/deals?storeID=1&pageSize=12`);
-        if (deals) renderDeals(deals);
+    async function loadDeals() {
+        const url = `${API_BASE_URL}/deals?storeID=${currentStore}&sortBy=${currentSort}&pageSize=12`;
+        const deals = await fetchData(url);
+        renderDeals(deals);
     }
 
+    searchForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const term = searchInput.value;
+        if(term) {
+            const games = await fetchData(`${API_BASE_URL}/games?title=${term}&limit=20`);
+            renderDeals(games);
+        } else {
+            loadDeals();
+        }
+    });
+
+    storeFilter.addEventListener("change", (e) => {
+        currentStore = e.target.value;
+        loadDeals();
+    });
+
+    sortFilter.addEventListener("change", (e) => {
+        currentSort = e.target.value;
+        loadDeals();
+    });
+
+    async function init() {
+        await loadStores();
+        await loadDeals();
+    }
     init();
 });
